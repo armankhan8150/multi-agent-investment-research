@@ -1,13 +1,11 @@
-# 📈 AI Investment Due Diligence System
+# AI Investment Due Diligence System
 ### Hierarchical Multi-Agent Crew | CrewAI + Gemini + Tavily
 
 A multi-agent system that researches a company across four analytical dimensions — market, financials, risk, and competition — then has a manager draft and evaluate an investment due diligence report with a BUY / HOLD / AVOID recommendation.
 
 Built with **CrewAI** using `Process.hierarchical`: four specialist agents research the company, a separate source auditor retrieves and compares cited pages, and the manager drafts, evaluates, and revises the final report.
 
----
-
-## 🎯 Problem It Addresses
+## Problem It Addresses
 
 Investment research on a single company normally means pulling together market context, financial statements, risk factors, and competitive positioning from many separate sources. This project automates the gathering and structuring of that research into a consistent report format.
 
@@ -23,9 +21,7 @@ Available two ways: a command-line entry point and a Streamlit web interface.
 
 ![Generated investment report](screenshot/ui3.png)
 
----
-
-## 🏗️ Architecture
+## Architecture
 
 ```
                     Investment Research Director (Manager Agent)
@@ -68,9 +64,7 @@ Available two ways: a command-line entry point and a Streamlit web interface.
                    output/investment_report_<slug>_<timestamp>.txt
 ```
 
----
-
-## 👥 Agents
+## Agents
 
 | # | Role | Type | Responsibility | Tools |
 |---|------|------|----------------|-------|
@@ -85,9 +79,7 @@ All six agents use `gemini/gemini-3.5-flash-lite` at `temperature=0.1`. CrewAI p
 
 Workers have `allow_delegation=False` — they execute their assigned task and do not re-delegate.
 
----
-
-## 🔧 Tools
+## Tools
 
 ### Built-in CrewAI tools (3 in active use)
 
@@ -106,9 +98,7 @@ Workers have `allow_delegation=False` — they execute their assigned task and d
 | `competitor_matrix` | `Competitor Comparison Matrix` | Competitive Analyst | Renders supplied company/competitor facts and sources; missing values are labeled rather than guessed |
 | `report_formatter` | `Investment Report Formatter` | **Not wired to an agent** — called directly from `crew.py` after `kickoff()` | Uses the explicit company name for a safe filename, adds a timestamp/disclaimer, and raises a visible error if writing fails |
 
----
-
-## 🗂️ Project Structure
+## Project Structure
 
 ```
 Multi_Agent/
@@ -131,9 +121,7 @@ Multi_Agent/
 └── README.md
 ```
 
----
-
-## ⚙️ Setup
+## Setup
 
 ### 1. Virtual environment
 
@@ -179,9 +167,7 @@ TAVILY_API_KEY=your_key_here
 
 Both services offer a free tier. `main.py` validates that both keys are present before starting and exits with setup instructions if either is missing.
 
----
-
-## ▶️ Running
+## Running
 
 ### Command line
 
@@ -200,9 +186,7 @@ The Streamlit app submits work to a process-wide pool of four analysis workers a
 
 A run makes a series of LLM and search calls across six tasks, so expect it to take several minutes. Actual runtime has not been formally benchmarked and will vary with API latency and rate limits.
 
----
-
-## 📋 Output
+## Output
 
 `report_formatter` writes a timestamped text file to `output/`:
 
@@ -235,33 +219,36 @@ The report contains 8 investment-analysis sections plus a **Source Evidence Revi
 RECOMMENDATION: [BUY/HOLD/AVOID] | RISK GRADE: [LOW/MODERATE/HIGH/CRITICAL] | MOAT: [STRONG/MODERATE/WEAK/NONE]
 ```
 
----
+## Execution Flow
 
-## 🔄 Execution Flow
+```mermaid
+flowchart TD
+    A["main.py or app.py<br/>Validate API keys and collect company"] --> B["InvestmentResearchCrew(company).run()"]
+    B --> C["create_tasks(company)<br/>Create 6 agents and 7 tasks"]
+    C --> D["Assemble hierarchical crew<br/>Specialists in agents[]; manager in manager_agent<br/>planning=False"]
+    D --> E["crew.kickoff(inputs)<br/>Pass the company name"]
 
-```
-1. main.py / app.py validates API keys, collects the company name
-2. InvestmentResearchCrew(company).run() is called
-3. create_tasks(company) instantiates all 6 agents and all 7 tasks
-4. Crew is assembled: workers in agents=[], manager in manager_agent=,
-   process=Process.hierarchical, planning=False
-5. crew.kickoff(inputs={"company": ...}) runs:
-     a. Tasks 1–4 run via their assigned agents, each using its own tools
-     b. Task 5 is handled by the manager, which drafts a synthesis using
-        context=[Task 1..4]
-     c. Task 6 uses Tavily extraction to retrieve up to 10 cited pages and assess
-        up to 12 material claims against the returned text
-     d. Task 7 is handled by the manager, which evaluates the draft and source
-        audit, qualifies claims, and reports unresolved evidence gaps
-6. crew.py calls report_formatter directly to write the report to output/
-7. run() returns the result dict; the caller displays it
+    subgraph Research["Assigned specialist research"]
+        direction TB
+        T1["Task 1: Market research"]
+        T2["Task 2: Financial analysis"]
+        T3["Task 3: Risk assessment"]
+        T4["Task 4: Competitive analysis"]
+        T1 --> T2 --> T3 --> T4
+    end
+
+    E --> T1
+    T4 --> T5["Task 5: Manager drafts synthesis<br/>using Tasks 1-4"]
+    T5 --> T6["Task 6: Source auditor retrieves up to 10 cited pages<br/>and assesses up to 12 material claims"]
+    T6 --> T7["Task 7: Manager evaluates and revises report<br/>qualifies claims and notes evidence gaps"]
+    T7 --> F["crew.py calls report_formatter<br/>and writes report to output/"]
+    F --> G["run() returns result dict"]
+    G --> H["CLI or Streamlit displays result"]
 ```
 
 **On delegation:** tasks 1–4 each specify `agent=`, so CrewAI routes them to those agents rather than leaving the choice to the manager. The manager handles the two synthesis and quality-control tasks; it does not dynamically select workers. Removing the `agent=` assignments would hand routing to the manager, at the cost of predictability.
 
----
-
-## 🧠 Key Design Decisions
+## Key Design Decisions
 
 | Decision | Rationale |
 |----------|-----------|
@@ -278,9 +265,7 @@ RECOMMENDATION: [BUY/HOLD/AVOID] | RISK GRADE: [LOW/MODERATE/HIGH/CRITICAL] | MO
 | Custom tools as `@tool` functions | Lightweight, no class boilerplate, easy to unit test in isolation |
 | `report_formatter` called from `crew.py` | The manager has no tools attached, so file writing happens after `kickoff()` returns |
 
----
-
-## ⚠️ Known Limitations
+## Known Limitations
 
 These safeguards reduce known failure modes, but the system is still research assistance—not a verified financial-data product:
 
@@ -295,9 +280,7 @@ These safeguards reduce known failure modes, but the system is still research as
 
 **This system is for research and educational purposes. Its output is not financial advice and should not be used to make investment decisions.**
 
----
-
-## 📚 References
+## References
 
 - [CrewAI Hierarchical Process](https://docs.crewai.com/en/learn/hierarchical-process)
 - [CrewAI Custom Tools](https://docs.crewai.com/en/concepts/tools)
