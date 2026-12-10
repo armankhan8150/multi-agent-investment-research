@@ -5,6 +5,10 @@ A multi-agent system that researches a company across four analytical dimensions
 
 Built with **CrewAI** using `Process.hierarchical`: four specialist agents research the company, a separate source auditor retrieves and compares cited pages, and the manager drafts, evaluates, and revises the final report.
 
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://multi-agent-investment-research.streamlit.app/)
+
+---
+
 ## Problem It Addresses
 
 Investment research on a single company normally means pulling together market context, financial statements, risk factors, and competitive positioning from many separate sources. This project automates the gathering and structuring of that research into a consistent report format.
