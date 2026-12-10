@@ -1,0 +1,7 @@
+crewai==1.15.50
+crewai-tools==1.15.50
+google-genai==3.8.0
+tavily-python==0.8.5
+streamlit==1.68.0
+python-dotenv==1.2.4
+reportlab==5.1.3
